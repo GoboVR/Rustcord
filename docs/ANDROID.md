@@ -184,9 +184,13 @@ desktop keeps `directories`.
 | Pixel 3a | Android 9-15 | minimum-SDK path | not connected yet |
 | Pixel 4 XL | LineageOS 23 (Android 16) | no Play Services | not connected yet |
 
-On 2026-12-11 `adb mdns services` found one phone at `10.0.0.88:5555`. It answers
-`unauthorized`: the "Allow USB debugging?" prompt on the phone was not accepted for the Dell's
-adb key. Needs one tap on the phone per build machine.
+No test phone was reachable on 2026-12-11. `adb mdns services` found only Amazon devices:
+`10.0.0.33` and `10.0.0.88` are Echo Show 5 (2nd gen, SDK 30), managed by the user for other
+work. Neither is a test device for this project, and both stay off the build machines' adb lists.
+
+Before Stage 2 can claim anything on hardware, turn on Developer options → **Wireless
+debugging** on the S25 Ultra and the Pixel 3a (or connect them by USB to the Dell) and accept the
+"Allow USB debugging?" prompt for the Dell's adb key.
 
 ## Build steps (Dell)
 
