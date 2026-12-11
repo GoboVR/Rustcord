@@ -184,9 +184,10 @@ desktop keeps `directories`.
 | Pixel 3a | Android 9-15 | minimum-SDK path | not connected yet |
 | Pixel 4 XL | LineageOS 23 (Android 16) | no Play Services | not connected yet |
 
-No test phone was reachable on 2026-12-11. `adb mdns services` found only Amazon devices:
-`10.0.0.33` and `10.0.0.88` are Echo Show 5 (2nd gen, SDK 30), managed by the user for other
-work. Neither is a test device for this project, and both stay off the build machines' adb lists.
+No test phone was reachable on 2026-12-11. `adb mdns services` found only two other devices on
+the network: the user's Echo Show 5 (2nd gen, SDK 30) at `10.0.0.33`, and the Sony TV at
+`10.0.0.88`. Neither is a test device for this project. The TV's adb entry is removed; the Echo
+Show's connection belongs to the user's own setup and is left alone.
 
 Before Stage 2 can claim anything on hardware, turn on Developer options → **Wireless
 debugging** on the S25 Ultra and the Pixel 3a (or connect them by USB to the Dell) and accept the
