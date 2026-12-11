@@ -53,6 +53,9 @@ Installed or checked on 2026-12-11:
 | adb | `/usr/bin/adb` (pacman `android-tools`) |
 | Gradle | not installed; the app uses the Gradle wrapper |
 
+Baseline on 2026-12-11 before any port work: `cargo build` (debug, target dir
+`~/tmp/rustcord-build-setup/target-desktop`) exits 0 on the fork as cloned.
+
 Environment for every Android build on the Dell:
 
 ```bash
