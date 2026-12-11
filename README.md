@@ -22,6 +22,8 @@
   <a href="https://github.com/r0sc/Rustcord/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/r0sc/Rustcord?label=release&color=2ccbb6"></a>
   <a href="https://github.com/r0sc/Rustcord/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/r0sc/Rustcord/total?color=2ccbb6"></a>
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-a39cb6">
+  <img alt="AI-assisted" src="https://img.shields.io/badge/AI--assisted-yes-a42bea">
+  <img alt="Review the code before you trust it" src="https://img.shields.io/badge/code-review%20advised-a39cb6">
 </p>
 
 <p align="center">
@@ -33,6 +35,13 @@
 > banned. Use Rustcord at your own risk. It automates nothing and keeps to Discord's rate limits.
 > Your activity shows "Playing Rustcord" until you turn it off in Settings → Activity privacy.
 > Rustcord is not affiliated with Discord.
+
+> [!WARNING]
+> This fork is AI-assisted. A language model writes most of its code, including the Android app and
+> the split of the Rust core into a library. Code that compiles and looks correct can still be
+> wrong, so read the diff before you run it, and do not use this fork where a bug can cost you
+> money, data or an account. This fork is not the upstream project; report its bugs as a
+> [GitHub issue](https://github.com/GoboVR/Rustcord/issues).
 
 Rustcord is in beta and was written almost entirely with AI coding tools (Claude Code). Linux and
 macOS have had the least testing. Please report bugs as a
