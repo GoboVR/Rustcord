@@ -7,3 +7,19 @@
 *.tmp
 # website build output (scripts/build-site.sh)
 /_site/
+
+# Android (docs/ANDROID.md)
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/.idea/
+/android/app/src/main/jniLibs/
+.cxx/
+*.keystore
+*.jks
+keystore.properties
+release-signing/
+# never commit a token or a password file
+*.token
+*.secret
