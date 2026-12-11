@@ -1,0 +1,10 @@
+[package]
+name = "rustcord-core"
+version = "0.3.1"
+edition = "2024"
+description = "UI-agnostic core of Rustcord: Discord REST, gateway, state and voice (MIT, fork of r0sc/Rustcord)"
+license = "MIT"
+publish = false
+
+[dependencies]
+emojis = "0.9.1"

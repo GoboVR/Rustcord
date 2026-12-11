@@ -12,7 +12,8 @@ mod captcha;
 mod cleanup;
 mod config;
 mod crash;
-mod emoji;
+// The UI-agnostic core (docs/ANDROID.md). Re-exported, so `crate::emoji::…` keeps working.
+pub use rustcord_core::emoji;
 mod gateway;
 mod lock;
 mod media;

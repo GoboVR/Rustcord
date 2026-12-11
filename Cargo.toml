@@ -1,3 +1,8 @@
+[workspace]
+members = [".", "crates/rustcord-core"]
+default-members = ["."]
+resolver = "3"
+
 [package]
 name = "rustcord"
 version = "0.3.1"
@@ -66,6 +71,8 @@ toml = "1.2.1"
 # WOFF2 -> sfnt for gg sans, decoded in memory at runtime (docs/FONTS_NOTES.md; ~330 KiB with its 2 deps, approved).
 wuff = { version = "=0.2.10", default-features = false, features = ["brotli"] }
 zeroize = "1.9.1"
+# UI-agnostic core: the Android app links this one, the desktop binary uses it too.
+rustcord-core = { path = "crates/rustcord-core" }
 
 [target."cfg(windows)".dependencies]
 # Camera capture via Media Foundation: same 0.62.2 as cpal's, features only (approved).

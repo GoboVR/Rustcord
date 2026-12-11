@@ -16,7 +16,7 @@ Jetpack Compose on top of that core, through a generated bridge.
 | Stage | Content | State |
 |---|---|---|
 | 0 | Recon, toolchain, fork, this plan | done |
-| 1 | Core extraction (`rustcord-core` crate), desktop still builds | not started |
+| 1 | Core extraction (`rustcord-core` crate), desktop still builds | in progress |
 | 2 | UniFFI bridge, Gradle app, "hello core" on the phones, signing | not started |
 | 3 | Login and session (password, 2FA, token paste, secure storage, gateway) | not started |
 | 4 | Text chat core | not started |
@@ -128,6 +128,47 @@ Desktop behaviour must not change. The tests and `cargo clippy` must still pass 
 - `egui::ColorImage` in `cache/images.rs`. The core returns decoded pixels
   (`ImageData { width, height, rgba }`); each UI uploads them its own way.
 - `src/theme/*` stays in the desktop crate, so its 80 call sites cost nothing.
+
+### What the core calls in the desktop today
+
+Counted with `grep -o 'crate::<module>'` over the modules that move. These are the points that
+need a hook (a function pointer or a trait the frontend sets) before the cut:
+
+| Desktop module | Calls from the core | Used for |
+|---|---|---|
+| `config` | 13 (to `theme` 8, `lock` 3) | theme setters, app-lock check |
+| `activity` | 39 in 7 files | presence and game detection in op 3 |
+| `gateway` | 40 in 7 files | `rpc` 6, `now_playing` 6, `plugins` 1 |
+| `backend` | 35 in 12 files | `rpc` 14, `captcha` 5, `plugins` 2 |
+| `plugins` | 10 in 5 files | `enabled()`, `chat::send_flags`, `voice::tts`, `people::platform`, `voice::gain` |
+| `ui` | 5 | `ui::quests::DEMO_JSON` in tests only |
+| `theme`, `lock`, `sounds` | 8, 3, 4 | theme, lock, sound cues |
+| `quests` | 4 | also test-only `DEMO_JSON` |
+
+`config` is the reason there is no small clean slice: it is the settings hub, and `model`, `api`,
+`cache`, `voice` and `state` all read it. The cut therefore moves the whole set at once.
+
+### Stage 1 order
+
+1. Workspace, `crates/rustcord-core`, first module. **Done:** `emoji` moved; `cargo check -p
+   rustcord-core` and its 3 tests pass on the server.
+2. Hook layer in the core (`core::hooks`): `nudge`, `theme_prefs`, `app_locked`, `captcha_ask`,
+   `sound_cue`, `presence`, `rpc_session`, `now_playing`. Default no-ops, set by each frontend.
+3. Move the closed set with the hooks in place: `model`, `auth`, `config`, `quests`, `names`,
+   `saved`, `spaces`, `cleanup`, `alerts`, `overrides`, `cache`, `api`, `state`, `media`,
+   `voice`, `gateway`, `backend`.
+4. Extract the plugin registry (`Plugin` enum, `META`, `enabled`, options) into the core; the
+   egui panels of `plugins/*` stay in the desktop crate. `plugins/chat`, `plugins/voice/tts`,
+   `plugins/people/platform` follow the registry because the core calls them.
+5. Move the pure parts the core calls: presence from `activity`, the player poll from
+   `now_playing`, the session id from `rpc`. The OS hooks (Win32, MPRIS, Media Foundation) stay
+   in the desktop crate behind the hook layer.
+6. Widen the moved `pub(crate)` items to `pub` (about 30) and fix any private type leaks.
+7. Desktop `main.rs` re-exports the core modules, so `crate::model::…` and `crate::state::…` in
+   the 98k lines of UI need no edits.
+
+Check after every step: `cargo check -p rustcord-core` on the server (cheap, the core alone),
+then `cargo check`, `cargo test` and `cargo clippy` on the Dell.
 
 ## Bridge (Stage 2)
 

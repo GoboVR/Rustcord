@@ -5221,6 +5221,7 @@ dependencies = [
  "resvg",
  "rfd",
  "rsa",
+ "rustcord-core",
  "semver",
  "serde",
  "serde_json",
@@ -5245,6 +5246,13 @@ dependencies = [
  "wuff",
  "zbus",
  "zeroize",
+]
+
+[[package]]
+name = "rustcord-core"
+version = "0.3.1"
+dependencies = [
+ "emojis",
 ]
 
 [[package]]
