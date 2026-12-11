@@ -5252,6 +5252,7 @@ dependencies = [
 name = "rustcord-core"
 version = "0.3.1"
 dependencies = [
+ "base64",
  "chrono",
  "directories",
  "emojis",

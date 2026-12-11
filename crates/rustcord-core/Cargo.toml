@@ -7,6 +7,8 @@ license = "MIT"
 publish = false
 
 [dependencies]
+# The user id at the start of a login token (auth::Token).
+base64 = "0.23.1"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 # The settings folder (config::paths), as the desktop app finds it.
 directories = "6.0.0"

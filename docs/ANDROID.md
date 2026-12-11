@@ -164,8 +164,11 @@ need a hook (a function pointer or a trait the frontend sets) before the cut:
    quiet hours, `saved`, `spaces`, `levels` (was `voice/levels`) and `verified` (was
    `voice/dave::Verified`). The desktop re-exports them, so `crate::config::…`, `crate::alerts::…`
    and the rest keep working; `src/alerts.rs` and `src/spaces.rs` keep the parts that need the
-   live state. Left: `auth` (the token and the keyring), `cleanup`, `overrides`, `cache`, `api`,
-   `state`, `media`, `voice`, `gateway`, `backend` — with the hooks they need.
+   live state. Then `auth`: `Secret`, `Token`, `DeviceKey`, the entry names (`user-token`,
+   `account-token-<id>`, `call-device-key-<id>`) and the rules that move them are in the core,
+   behind the `TokenStore` trait (`get`/`set`/`delete` on an entry name). `src/auth.rs` keeps one
+   `TokenStore` impl on the desktop's `keyring` and calls the core. Left: `cleanup`, `overrides`,
+   `cache`, `api`, `state`, `media`, `voice`, `gateway`, `backend` — with the hooks they need.
 4. Extract the plugin registry (`Plugin` enum, `META`, `enabled`, options) into the core; the
    egui panels of `plugins/*` stay in the desktop crate. `plugins/chat`, `plugins/voice/tts`,
    `plugins/people/platform` follow the registry because the core calls them.
@@ -212,8 +215,10 @@ connection (Stage 6). This works on LineageOS and microG with no Google services
 ### Token storage: Android Keystore
 
 `keyring` compiles for Android but has no credential store there at runtime. The token goes to a
-Kotlin `EncryptedSharedPreferences`/Keystore-backed store behind a core `TokenStore` trait. The
-desktop keeps `keyring`.
+Kotlin `EncryptedSharedPreferences`/Keystore-backed store behind the core `TokenStore` trait
+(`rustcord_core::auth::TokenStore`, with the entry-name rules next to it). The desktop keeps
+`keyring`, in `src/auth.rs`. Android adds one impl of three methods to the bridge; the core needs
+no change.
 
 ### Captcha
 
