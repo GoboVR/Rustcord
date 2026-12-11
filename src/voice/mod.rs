@@ -13,7 +13,8 @@
 pub mod audio;
 pub mod dave;
 pub mod details;
-pub mod levels;
+// The per-person levels and the mixer's copy of them are `rustcord_core::levels`.
+pub use rustcord_core::levels;
 pub mod soundboard;
 pub mod transport;
 pub mod video;

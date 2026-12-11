@@ -70,7 +70,7 @@ pub fn paths() -> &'static Paths {
 /// Offline mode: never read the token, never connect; shows the cached UI only.
 /// Used for startup/RAM measurements and screenshots (`RUSTCORD_OFFLINE=1`).
 pub fn offline_mode() -> bool {
-    rustcord_core::env::offline_mode()
+    crate::env::offline_mode()
 }
 
 /// A screenshot or record run (`RUSTCORD_SCREENSHOT` / `RUSTCORD_RECORD`): no single instance, tray,
@@ -234,7 +234,7 @@ pub struct Settings {
     /// Mark channels read on Discord's side (like the official client) while viewing them.
     pub send_read_acks: bool,
     pub show_member_list: bool,
-    /// Appearance > Layout: the user panel shows what the computer plays (crate::now_playing). Windows and Linux.
+    /// Appearance > Layout: the user panel shows what the computer plays (the app's now_playing). Windows and Linux.
     pub music_controls: bool,
     /// Animate GIF avatars/emoji of other users always or only on hover.
     pub animate_others: AnimateMode,
@@ -293,7 +293,7 @@ pub struct Settings {
     /// Favorites: channels and DMs (up to 200, oldest first) listed at the top of the DM list.
     /// Local, like `pinned_dms`: the synced field is not confirmed.
     pub favorites: Vec<crate::model::Id>,
-    /// Spaces: named groups of servers; the server bar shows only the active one's (`crate::spaces`). Local.
+    /// Spaces: named groups of servers; the server bar shows only the active one's (`spaces`). Local.
     pub spaces: Vec<crate::spaces::Space>,
     /// The active space's id; None = all servers.
     pub active_space: Option<u64>,
@@ -333,7 +333,7 @@ pub struct Settings {
     pub reduced_motion: bool,
     pub streamer: StreamerMode,
     pub rustcord_presence: RustcordPresence,
-    /// Activity privacy > Let games show their activity: Rustcord answers on the local game pipe (`crate::rpc`).
+    /// Activity privacy > Let games show their activity: Rustcord answers on the local game pipe (the app's).
     pub game_connection: bool,
     /// Keybinds the user changed: action name -> shortcut ("Ctrl+Shift+M"; "" = none).
     pub keybinds: std::collections::BTreeMap<String, String>,
@@ -369,23 +369,23 @@ pub struct Settings {
     pub overlay: OverlaySettings,
     /// Notifications > Sounds (`src/sounds.rs`).
     pub sounds: SoundSettings,
-    /// Windows / Linux / macOS settings > App lock (crate::lock). The PIN's hash lives in the OS
-    /// keyring, never here.
+    /// Windows / Linux / macOS settings > App lock (`hooks::app_locked`). The PIN's hash lives in
+    /// the OS keyring, never here.
     pub app_lock: AppLock,
-    /// Notifications > Keyword alerts (crate::alerts).
+    /// Notifications > Keyword alerts (`alerts`).
     pub keyword_alerts: crate::alerts::KeywordAlerts,
-    /// Content & social > Hidden words (crate::alerts): matching messages fold into one line.
+    /// Content & social > Hidden words (`alerts`): matching messages fold into one line.
     pub hidden_words: Vec<crate::alerts::Keyword>,
-    /// Notifications > Quiet hours and the pause from the tray / account menu (crate::alerts).
+    /// Notifications > Quiet hours and the pause from the tray / account menu (`alerts`).
     pub quiet_hours: crate::alerts::QuietHours,
-    /// Inbox > Saved (crate::saved): ids only, the text loads when shown.
+    /// Inbox > Saved (`saved`): ids only, the text loads when shown.
     pub saved: Vec<crate::saved::Saved>,
-    /// Edit name (crate::names): names, tags and colours only this device shows, for all accounts.
+    /// Edit name (`names`): names, tags and colours only this device shows, for all accounts.
     pub custom_names: Vec<crate::names::CustomName>,
-    /// A person's User volume and Mute for you only, and a stream's volume and mute (crate::voice::levels): this device only.
-    pub user_audio: Vec<crate::voice::levels::Entry>,
-    /// Calls > View verification code > Mark as verified (crate::voice::dave): the code compared with that person, this device only.
-    pub verified_codes: Vec<crate::voice::dave::Verified>,
+    /// A person's User volume and Mute for you only, and a stream's volume and mute (`levels`): this device only.
+    pub user_audio: Vec<crate::levels::Entry>,
+    /// Calls > View verification code > Mark as verified (`verified`): the code compared with that person, this device only.
+    pub verified_codes: Vec<crate::verified::Verified>,
     /// Call view > More options > Show new message previews: a message in the call's channel pops up in the corner while its chat is closed.
     pub call_message_previews: bool,
     /// Call view > Pop out: where the call's own window was and whether it stays on top (this device).
@@ -394,7 +394,7 @@ pub struct Settings {
     pub voice_names_hidden: Vec<crate::model::Id>,
     /// Channel list > Pin to top: the channels pinned above their server's categories, oldest first (this device; only you see them).
     pub pinned_channels: Vec<crate::model::Id>,
-    /// My Account > Call encryption: a long-term key for call verification codes (crate::voice::dave); its private half is only in the OS credential store. Off by default.
+    /// My Account > Call encryption: a long-term key for call verification codes (`verified`); its private half is only in the OS credential store. Off by default.
     pub call_device_key: bool,
     /// Appearance > Dark sidebar: the built-in light theme keeps the server bar, channel list and user panel dark (a theme file has its own `[dark_sidebar]`).
     pub dark_sidebar: bool,
@@ -827,16 +827,18 @@ impl Settings {
         OTHERS_THEMES.store(self.show_others_themes, std::sync::atomic::Ordering::Relaxed);
         OTHERS_STYLES.store(self.show_others_name_styles, std::sync::atomic::Ordering::Relaxed);
         ANIMATE_NEVER.store(self.animate_others == AnimateMode::Never, std::sync::atomic::Ordering::Relaxed);
-        crate::theme::set_saturation(self.saturation);
-        crate::theme::set_dark_sidebar_default(self.dark_sidebar);
-        crate::theme::set_density(self.density);
-        crate::theme::set_design(self.design);
-        crate::theme::set_glass(self.glass);
-        crate::theme::set_reduce_transparency(self.reduce_transparency);
-        crate::theme::set_backdrop(self.backdrop);
+        crate::hooks::theme(&crate::hooks::ThemePrefs {
+            saturation: self.saturation,
+            dark_sidebar: self.dark_sidebar,
+            density: self.density,
+            design: self.design,
+            glass: self.glass,
+            reduce_transparency: self.reduce_transparency,
+            backdrop: self.backdrop,
+        });
         crate::names::publish(&self.custom_names);
-        crate::voice::levels::publish(&self.user_audio);
-        crate::voice::dave::set_device_key(self.call_device_key);
+        crate::levels::publish(&self.user_audio);
+        crate::hooks::call_device_key(self.call_device_key);
     }
 
     /// One more run of app command `id`; the list stays sorted by runs (ties keep their order)
@@ -884,7 +886,7 @@ impl Settings {
     /// (or Streamer Mode disables them); without sender and text while Streamer Mode hides
     /// personal information.
     pub fn notification<'a>(&self, title: &'a str, body: &'a str) -> Option<(&'a str, &'a str)> {
-        self.notification_when(crate::lock::locked(), title, body)
+        self.notification_when(crate::hooks::app_locked(), title, body)
     }
 
     /// `notification`, also without sender and text while the app is locked (`locked`).
@@ -898,7 +900,7 @@ impl Settings {
 
     /// No sender (avatar, name) on a notification: Streamer Mode's privacy form, or the app lock.
     pub fn hides_sender(&self) -> bool {
-        self.streamer.hides_personal() || crate::lock::locked()
+        self.streamer.hides_personal() || crate::hooks::app_locked()
     }
 }
 
@@ -1091,7 +1093,6 @@ mod tests {
         assert!(old.silence_notice && old.unread_badge && !old.sync_theme);
         let off: Settings = toml::from_str(&toml::to_string_pretty(&Settings { silence_notice: false, ..Default::default() }).unwrap()).unwrap();
         assert!(!off.silence_notice);
-        assert_eq!(crate::theme::Theme::find(&old.theme).name, "Nightshade");
         assert!(old.streamer.hides_invites() && !old.streamer.hide_from_capture && !old.autostart_default_done);
         // Updates install automatically unless switched off; older files: on.
         assert!(old.auto_update && back.auto_update);

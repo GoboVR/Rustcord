@@ -10,11 +10,11 @@ mod backend;
 mod cache;
 mod captcha;
 mod cleanup;
-mod config;
 mod crash;
 // The UI-agnostic core (docs/ANDROID.md). Re-exported, so `crate::model::…` keeps working.
-pub use rustcord_core::{emoji, model, names, quests};
+pub use rustcord_core::{config, emoji, model, names, quests, saved};
 mod gateway;
+mod hooks;
 mod lock;
 mod media;
 mod notify;
@@ -22,7 +22,6 @@ mod now_playing;
 mod overrides;
 mod plugins;
 mod rpc;
-mod saved;
 #[allow(dead_code)] // wired up by the next commits
 mod sounds;
 mod spaces;
@@ -43,6 +42,8 @@ use std::time::{Duration, Instant};
 /// version to release the instance lock instead of handing off to it, then cleans up its
 /// leftovers; docs/UPDATER_DESIGN.md §10).
 fn main() -> eframe::Result {
+    // The core's hooks first: the settings load below publishes the theme through them.
+    hooks::install();
     let started = Instant::now();
     trace_startup("main", started);
     ui::images::mem_trace("main");

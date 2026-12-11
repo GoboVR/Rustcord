@@ -151,13 +151,20 @@ need a hook (a function pointer or a trait the frontend sets) before the cut:
 ### Stage 1 order
 
 1. Workspace, `crates/rustcord-core`. **Done.**
-2. Hook layer in the core (`core::hooks`): `nudge`, `theme_prefs`, `app_locked`, `captcha_ask`,
-   `sound_cue`, `presence`, `rpc_session`, `now_playing`. Default no-ops, set by each frontend.
+2. Hook layer in the core (`core::hooks`). **Started:** `Hooks` is a trait with a no-op default
+   for every method, and the app installs one object (`rustcord_core::hooks::install`). The hooks
+   arrive with the module that needs them: `theme` (the seven appearance setters), `app_locked`
+   and `call_device_key` came with `config`. Still to add, each with its module: `nudge`,
+   `captcha_ask`, `sound_cue`, `presence`, `rpc_session`, `now_playing`. The desktop end is
+   `src/hooks.rs`, installed first thing in `main`.
 3. Move the closed set with the hooks in place. **Started:** `model` (4,593 lines), `names`,
    `quests` (with `DEMO_JSON`), `cdn` (was `api/cdn.rs`), `auth::Secret` and `env::offline_mode`
-   are in the core, and `GuildTrait::new`/`problem` moved with `model`. The desktop re-exports
-   them, so `crate::model::…` and `crate::api::cdn::…` keep working. Left: `auth` (the token and
-   the keyring), `config`, `alerts`, `saved`, `spaces`, `cleanup`, `overrides`, `cache`, `api`,
+   are in the core, and `GuildTrait::new`/`problem` moved with `model`. Then `config` (the whole
+   settings file, with `paths()`), and with it the types `Settings` keeps: `alerts`' keywords and
+   quiet hours, `saved`, `spaces`, `levels` (was `voice/levels`) and `verified` (was
+   `voice/dave::Verified`). The desktop re-exports them, so `crate::config::…`, `crate::alerts::…`
+   and the rest keep working; `src/alerts.rs` and `src/spaces.rs` keep the parts that need the
+   live state. Left: `auth` (the token and the keyring), `cleanup`, `overrides`, `cache`, `api`,
    `state`, `media`, `voice`, `gateway`, `backend` — with the hooks they need.
 4. Extract the plugin registry (`Plugin` enum, `META`, `enabled`, options) into the core; the
    egui panels of `plugins/*` stay in the desktop crate. `plugins/chat`, `plugins/voice/tts`,
@@ -216,8 +223,10 @@ message that asks the user to log in on desktop once, then paste the token.
 
 ### Paths
 
-The core reads a `Paths { config, cache }` struct. Android passes `context.filesDir` values; the
-desktop keeps `directories`.
+`config::paths()` is in the core now. It builds `Paths { config_dir, cache_dir }` from
+`RUSTCORD_HOME` when that is set, else from `directories` (the desktop's behaviour). Android sets
+`RUSTCORD_HOME` to `context.filesDir` before the first core call in Stage 2; a setter on `Paths`
+is the cleaner way if the environment variable turns out to be awkward.
 
 ## Devices
 

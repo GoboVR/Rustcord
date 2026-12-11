@@ -455,32 +455,8 @@ fn code_of(pair: Pair) -> Option<String> {
     Some(group_digits(&davey::generate_displayable_code_internal(&out, 45, 5).ok()?))
 }
 
-/// A code the user compared and marked, kept on this device (`Settings::verified_codes`): it
-/// holds while the code is the same, so a new key on either side asks again.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct Verified {
-    pub id: Id,
-    pub code: String,
-}
-
-/// Bound of `Settings::verified_codes`.
-pub const MAX_VERIFIED: usize = 500;
-
-pub fn is_verified(list: &[Verified], user: Id, code: &str) -> bool {
-    list.iter().any(|v| v.id == user && v.code == code)
-}
-
-/// The mark of `user` is the one the person just compared (`code`), or gone (None); false when the
-/// list is full.
-pub fn set_verified(list: &mut Vec<Verified>, user: Id, code: Option<&str>) -> bool {
-    list.retain(|v| v.id != user);
-    match code {
-        Some(_) if list.len() >= MAX_VERIFIED => return false,
-        Some(code) => list.push(Verified { id: user, code: code.to_owned() }),
-        None => {}
-    }
-    true
-}
+// The codes a person compared and marked: `Settings::verified_codes` (rustcord_core::verified).
+pub use rustcord_core::verified::{is_verified, set_verified};
 
 /// The lowest id with keys (the verify demo opens its dialog).
 pub fn first_peer() -> Option<Id> {
@@ -800,20 +776,6 @@ mod tests {
         assert_eq!(groups.len(), 9);
         assert!(groups.iter().all(|g| g.len() == 5 && g.bytes().all(|b| b.is_ascii_digit())));
         assert_ne!(code_of([mine, vec![3u8; 32]]).unwrap(), a, "another key, another code");
-    }
-
-    #[test]
-    fn a_mark_holds_for_the_same_code_only() {
-        let mut list = Vec::new();
-        assert!(set_verified(&mut list, Id(1), Some("11111")));
-        assert!(is_verified(&list, Id(1), "11111"));
-        assert!(!is_verified(&list, Id(1), "22222"), "the code changed");
-        assert!(set_verified(&mut list, Id(1), Some("22222")));
-        assert_eq!(list.len(), 1, "marking again replaces");
-        assert!(set_verified(&mut list, Id(1), None));
-        assert!(list.is_empty());
-        let mut full: Vec<Verified> = (1..=MAX_VERIFIED as u64).map(|i| Verified { id: Id(i), code: "1".into() }).collect();
-        assert!(!set_verified(&mut full, Id(9999), Some("1")));
     }
 
     #[test]

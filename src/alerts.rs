@@ -1,110 +1,20 @@
 //! Keyword alerts and quiet hours (docs/FEATURES_NOTES.md §2.7). Local only; it reads gateway
 //! events the client already gets and sends nothing.
 
-use chrono::{DateTime, Datelike, Days, Local, NaiveDate, TimeDelta, TimeZone, Timelike};
+use chrono::{DateTime, Days, Local, TimeDelta, Timelike};
 use crate::model::{GatewayEvent, Id, Message};
 use crate::state::{AppState, Notification};
-use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
-pub const MAX_KEYWORDS: usize = 50;
-pub const MAX_KEYWORD_CHARS: usize = 100;
-pub const MAX_PLACES: usize = 100;
+// The saved lists and the rules over them are `rustcord_core::alerts`.
+pub use rustcord_core::alerts::{Keyword, KeywordAlerts, QuietHours, MAX_KEYWORD_CHARS, MAX_PLACES, add_word, at, find_word};
 pub const MAX_HITS: usize = 50;
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Keyword {
-    /// Trimmed, lowercase.
-    pub text: String,
-    pub whole_word: bool,
-}
-
-impl Default for Keyword {
-    fn default() -> Self {
-        Self { text: String::new(), whole_word: true }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct KeywordAlerts {
-    pub keywords: Vec<Keyword>,
-    /// true: every server; false: only `places`.
-    pub everywhere: bool,
-    /// Server or channel ids (a channel covers its threads), used while !everywhere.
-    pub places: Vec<Id>,
-}
-
-impl Default for KeywordAlerts {
-    fn default() -> Self {
-        Self { keywords: Vec::new(), everywhere: true, places: Vec::new() }
-    }
-}
 
 /// A message that matched a keyword, kept for the inbox's Keywords tab.
 #[derive(Debug, Clone)]
 pub struct Hit {
     pub msg: Message,
     pub keyword: String,
-}
-
-impl KeywordAlerts {
-    /// Trims and lowercases, drops empties and duplicates (hand-edited files).
-    pub fn normalize(&mut self) {
-        normalize_words(&mut self.keywords);
-        self.places.truncate(MAX_PLACES);
-    }
-
-    /// Adds `text` (trimmed, lowercased, whole word). Err is the inline error copy.
-    pub fn add(&mut self, text: &str) -> Result<(), &'static str> {
-        add_word(&mut self.keywords, text)
-    }
-
-    /// In scope: everywhere, or one of the places is the server, the channel or the thread's parent.
-    pub fn covers(&self, guild: Id, channel: Id, parent: Option<Id>) -> bool {
-        self.everywhere || self.places.iter().any(|&p| p == guild || p == channel || Some(p) == parent)
-    }
-
-    /// The first keyword in `text`.
-    pub fn find(&self, text: &str) -> Option<&Keyword> {
-        find_word(&self.keywords, text)
-    }
-}
-
-/// Trims and lowercases, drops empties and duplicates, caps the list (hand-edited files).
-pub fn normalize_words(list: &mut Vec<Keyword>) {
-    let mut seen = std::collections::HashSet::new();
-    for k in list.iter_mut() {
-        k.text = k.text.trim().to_lowercase();
-    }
-    list.retain(|k| !k.text.is_empty() && seen.insert(k.text.clone()));
-    list.truncate(MAX_KEYWORDS);
-}
-
-/// Adds `text` (trimmed, lowercased, whole word) to a word list. Err is the inline error copy.
-pub fn add_word(list: &mut Vec<Keyword>, text: &str) -> Result<(), &'static str> {
-    let text: String = text.trim().to_lowercase().chars().take(MAX_KEYWORD_CHARS).collect();
-    if text.is_empty() {
-        return Err("Type a word or phrase first.");
-    }
-    if list.iter().any(|k| k.text == text) {
-        return Err("That's already on your list.");
-    }
-    if list.len() >= MAX_KEYWORDS {
-        return Err("You can add up to 50 words or phrases.");
-    }
-    list.push(Keyword { text, whole_word: true });
-    Ok(())
-}
-
-/// The first word of the list that `text` contains.
-pub fn find_word<'a>(list: &'a [Keyword], text: &str) -> Option<&'a Keyword> {
-    if list.is_empty() || text.is_empty() {
-        return None;
-    }
-    let hay = text.to_lowercase();
-    list.iter().find(|k| !k.text.is_empty() && occurs(&hay, &k.text, k.whole_word))
 }
 
 /// Hidden words (Settings > Content & social): does `msg` fold away for me? Never my own, a
@@ -119,20 +29,6 @@ pub fn hides(words: &[Keyword], me: Option<Id>, msg: &Message) -> bool {
         std::iter::once(m.content.clone()).chain(embeds).collect::<Vec<_>>()
     };
     texts(msg).into_iter().chain(msg.message_snapshots.iter().flat_map(|s| texts(&s.message))).any(|t| find_word(words, &t).is_some())
-}
-
-/// Every start position (not `match_indices`: an overlapping earlier hit must not hide a whole-word one).
-fn occurs(hay: &str, needle: &str, whole: bool) -> bool {
-    let word = |c: char| c.is_alphanumeric() || c == '_';
-    let mut from = 0;
-    while let Some(i) = hay[from..].find(needle) {
-        let (s, e) = (from + i, from + i + needle.len());
-        if !whole || (!hay[..s].chars().next_back().is_some_and(word) && !hay[e..].chars().next().is_some_and(word)) {
-            return true;
-        }
-        from = s + hay[s..].chars().next().map_or(1, char::len_utf8);
-    }
-    false
 }
 
 /// The keyword `msg` matches for me: a server message (DMs never), not mine, not from a blocked
@@ -199,70 +95,6 @@ fn notification(state: &AppState, msg: &Message, keyword: &str) -> Notification 
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct QuietHours {
-    pub enabled: bool,
-    /// Bit 0 Monday .. bit 6 Sunday: the days a quiet period starts on.
-    pub days: u8,
-    /// Local minutes after midnight (30-minute steps in the UI). start == end: never.
-    pub start: u16,
-    pub end: u16,
-    /// Paused by hand (tray, account menu) until this Unix time (s).
-    pub paused_until: Option<i64>,
-}
-
-impl Default for QuietHours {
-    fn default() -> Self {
-        Self { enabled: false, days: 0x7F, start: 22 * 60, end: 7 * 60, paused_until: None }
-    }
-}
-
-impl QuietHours {
-    /// Is a quiet period running at `minute` of a `weekday` (0 = Monday)? An overnight period
-    /// belongs to the day it starts on.
-    pub fn scheduled(&self, weekday: u32, minute: u16) -> bool {
-        if !self.enabled || self.start == self.end {
-            return false;
-        }
-        let on = |d: u32| self.days & (1 << (d % 7)) != 0;
-        if self.start < self.end {
-            on(weekday) && (self.start..self.end).contains(&minute)
-        } else {
-            (on(weekday) && minute >= self.start) || (on((weekday + 6) % 7) && minute < self.end)
-        }
-    }
-
-    pub fn paused(&self, now: i64) -> bool {
-        self.paused_until.is_some_and(|t| now < t)
-    }
-
-    pub fn quiet_at(&self, now: DateTime<Local>) -> bool {
-        self.paused(now.timestamp()) || self.scheduled(now.weekday().num_days_from_monday(), (now.hour() * 60 + now.minute()) as u16)
-    }
-
-    /// Rustcord's notifications and alerting sounds are silent now (the one call other code makes).
-    pub fn quiet_now(&self) -> bool {
-        self.quiet_at(Local::now())
-    }
-
-    /// When the current quiet ends: the later of the pause and the scheduled period (both
-    /// contain now, so their union is contiguous); None when not quiet.
-    pub fn until(&self, now: DateTime<Local>) -> Option<DateTime<Local>> {
-        let minute = (now.hour() * 60 + now.minute()) as u16;
-        let paused = self.paused_until.filter(|&t| now.timestamp() < t).and_then(|t| Local.timestamp_opt(t, 0).single());
-        let sched = self
-            .scheduled(now.weekday().num_days_from_monday(), minute)
-            .then(|| at(if minute >= self.end { now.date_naive() + Days::new(1) } else { now.date_naive() }, self.end))
-            .flatten();
-        paused.max(sched)
-    }
-}
-
-pub(crate) fn at(day: NaiveDate, minute: u16) -> Option<DateTime<Local>> {
-    Local.from_local_datetime(&day.and_hms_opt((minute / 60).into(), (minute % 60).into(), 0)?).earliest()
-}
-
 /// "Until tomorrow": 08:00 the next morning (before 05:00: today's 08:00).
 pub fn tomorrow_morning(now: DateTime<Local>) -> DateTime<Local> {
     let day = if now.hour() < 5 { now.date_naive() } else { now.date_naive() + Days::new(1) };
@@ -296,6 +128,7 @@ pub fn hhmm(minute: u16) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::TimeZone;
 
     #[test]
     fn schedule_same_day_and_overnight() {
@@ -361,7 +194,7 @@ mod tests {
         assert_eq!(a.add("  Rust "), Ok(()));
         assert_eq!(a.add("RUST"), Err("That's already on your list."));
         assert_eq!(a.keywords, [Keyword { text: "rust".into(), whole_word: true }]);
-        for i in 1..MAX_KEYWORDS {
+        for i in 1..rustcord_core::alerts::MAX_KEYWORDS {
             a.add(&format!("w{i}")).unwrap();
         }
         assert_eq!(a.add("one more"), Err("You can add up to 50 words or phrases."));

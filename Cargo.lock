@@ -5253,9 +5253,11 @@ name = "rustcord-core"
 version = "0.3.1"
 dependencies = [
  "chrono",
+ "directories",
  "emojis",
  "serde",
  "serde_json",
+ "toml",
  "url",
  "zeroize",
 ]
