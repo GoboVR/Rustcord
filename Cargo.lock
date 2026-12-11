@@ -5252,7 +5252,12 @@ dependencies = [
 name = "rustcord-core"
 version = "0.3.1"
 dependencies = [
+ "chrono",
  "emojis",
+ "serde",
+ "serde_json",
+ "url",
+ "zeroize",
 ]
 
 [[package]]

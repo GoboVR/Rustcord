@@ -8,4 +8,10 @@
 //! MIT, forked from <https://github.com/r0sc/Rustcord>. All credit for the client belongs to
 //! the upstream author.
 
+pub mod auth;
+pub mod cdn;
 pub mod emoji;
+pub mod env;
+pub mod model;
+pub mod names;
+pub mod quests;

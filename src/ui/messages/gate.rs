@@ -48,7 +48,8 @@ pub(super) fn needed(src: &Channel, server: bool, minor: bool, acked: impl Fn(Ga
             return Some(Gate::Age);
         }
     }
-    if src.is_spoiler() && !acked(Gate::Spoiler) {
+    // The spoiler bit is unverified, so only the offline demo and the tests show the notice.
+    if src.is_spoiler() && (cfg!(test) || crate::config::offline_mode()) && !acked(Gate::Spoiler) {
         return Some(Gate::Spoiler);
     }
     None

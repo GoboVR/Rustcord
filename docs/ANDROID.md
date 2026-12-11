@@ -150,13 +150,15 @@ need a hook (a function pointer or a trait the frontend sets) before the cut:
 
 ### Stage 1 order
 
-1. Workspace, `crates/rustcord-core`, first module. **Done:** `emoji` moved; `cargo check -p
-   rustcord-core` and its 3 tests pass on the server.
+1. Workspace, `crates/rustcord-core`. **Done.**
 2. Hook layer in the core (`core::hooks`): `nudge`, `theme_prefs`, `app_locked`, `captcha_ask`,
    `sound_cue`, `presence`, `rpc_session`, `now_playing`. Default no-ops, set by each frontend.
-3. Move the closed set with the hooks in place: `model`, `auth`, `config`, `quests`, `names`,
-   `saved`, `spaces`, `cleanup`, `alerts`, `overrides`, `cache`, `api`, `state`, `media`,
-   `voice`, `gateway`, `backend`.
+3. Move the closed set with the hooks in place. **Started:** `model` (4,593 lines), `names`,
+   `quests` (with `DEMO_JSON`), `cdn` (was `api/cdn.rs`), `auth::Secret` and `env::offline_mode`
+   are in the core, and `GuildTrait::new`/`problem` moved with `model`. The desktop re-exports
+   them, so `crate::model::…` and `crate::api::cdn::…` keep working. Left: `auth` (the token and
+   the keyring), `config`, `alerts`, `saved`, `spaces`, `cleanup`, `overrides`, `cache`, `api`,
+   `state`, `media`, `voice`, `gateway`, `backend` — with the hooks they need.
 4. Extract the plugin registry (`Plugin` enum, `META`, `enabled`, options) into the core; the
    egui panels of `plugins/*` stay in the desktop crate. `plugins/chat`, `plugins/voice/tts`,
    `plugins/people/platform` follow the registry because the core calls them.

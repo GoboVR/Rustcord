@@ -345,7 +345,7 @@ impl Quest {
             return None;
         }
         let (TaskKind::Video, t) = self.task()? else { return None };
-        [&t.assets.video_low_res, &t.assets.video].into_iter().flatten().find_map(|v| crate::api::cdn::quest_video_url(self.id, &v.url))
+        [&t.assets.video_low_res, &t.assets.video].into_iter().flatten().find_map(|v| crate::cdn::quest_video_url(self.id, &v.url))
     }
 
     /// The claim's `platform`: none or one listed -> it (0 = cross-platform); several -> None
@@ -616,7 +616,7 @@ mod tests {
 
     #[test]
     fn demo_json_parses() {
-        let page: QuestsPage = serde_json::from_str(crate::ui::quests::DEMO_JSON).unwrap();
+        let page: QuestsPage = serde_json::from_str(DEMO_JSON).unwrap();
         assert_eq!(page.quests.len(), 6);
         let q = &page.quests[0];
         assert_eq!((q.id, q.config.messages.quest_name.as_str()), (Id(101), "Finish three sketches"));
@@ -661,7 +661,7 @@ mod tests {
         assert_eq!(with_status(&format!("{e},{c}"), "null").phase(later), Phase::Hidden, "no reward deadline: the quest's end");
 
         let mut s = QuestState::default();
-        s.apply(QuestEvent::Loaded(Ok(serde_json::from_str(crate::ui::quests::DEMO_JSON).unwrap())));
+        s.apply(QuestEvent::Loaded(Ok(serde_json::from_str(DEMO_JSON).unwrap())));
         let sections = s.sections(now);
         let order: Vec<Phase> = sections.iter().map(|(p, _)| *p).collect();
         assert_eq!(order, Phase::SECTIONS);
@@ -719,7 +719,7 @@ mod tests {
     #[test]
     fn apply_events() {
         let mut s = QuestState::default();
-        s.apply(QuestEvent::Loaded(Ok(serde_json::from_str(crate::ui::quests::DEMO_JSON).unwrap())));
+        s.apply(QuestEvent::Loaded(Ok(serde_json::from_str(DEMO_JSON).unwrap())));
         assert!(matches!(s.load, Load::Loaded(_)));
         // A failed refetch keeps the list (and refetches later); only a first fetch fails the page.
         s.apply(QuestEvent::Loaded(Err("x".into())));
@@ -760,7 +760,7 @@ mod tests {
         let now = at("2026-11-14T00:00:00+00:00");
         let mut s = QuestState::default();
         assert!(!s.changed);
-        s.apply(QuestEvent::Loaded(Ok(serde_json::from_str(crate::ui::quests::DEMO_JSON).unwrap())));
+        s.apply(QuestEvent::Loaded(Ok(serde_json::from_str(DEMO_JSON).unwrap())));
         assert!(s.changed, "events mark the list as changed");
         let mut set = BTreeSet::new();
         assert_eq!(newly_claimable(&s.quests, &mut set, now), [Id(104)]);
@@ -904,3 +904,60 @@ mod tests {
         assert_eq!(sent, [10, 20, 30]);
     }
 }
+/// Made-up quests for the demo hook and the parser tests (own names; no Discord copy or assets).
+pub const DEMO_JSON: &str = r##"{"quests":[
+ {"id":"101","preview":false,"config":{"id":"101","config_version":2,"starts_at":"2026-11-01T00:00:00+00:00","expires_at":"2026-11-28T00:00:00+00:00","features":[15],
+  "application":{"id":"9001","name":"Ferris Studio"},"assets":{"hero":"hero.png","game_tile":"tile.png","logotype":"logo.png"},
+  "colors":{"primary":"#C2410C","secondary":"#1E293B"},
+  "messages":{"quest_name":"Finish three sketches","game_title":"Ferris Studio","game_publisher":"Crab Works"},
+  "task_config_v2":{"join_operator":"or","tasks":{"WATCH_VIDEO":{"type":"WATCH_VIDEO","target":180,
+    "assets":{"video":{"url":"https://cdn.discordapp.com/quests/101/trailer.mp4"}},"messages":{"video_title":"Finish three sketches: the trailer"}}}},
+  "rewards_config":{"assignment_method":1,"platforms":[0],"rewards_expire_at":"2026-12-28T00:00:00+00:00",
+    "rewards":[{"type":4,"sku_id":"7001","messages":{"name":"700 Orbs","name_with_article":"700 Orbs"},"orb_quantity":700}]}},
+  "user_status":{"user_id":"1","quest_id":"101","enrolled_at":"2026-11-10T10:00:00+00:00","completed_at":null,"claimed_at":null,
+    "progress":{"WATCH_VIDEO":{"event_name":"WATCH_VIDEO","value":72,"updated_at":"2026-11-10T10:02:00+00:00","completed_at":null}}}},
+ {"id":"102","preview":false,"config":{"id":"102","config_version":2,"expires_at":"2026-11-28T00:00:00+00:00","features":[],
+  "application":{"id":"9002","name":"Rust Belt Racer"},"assets":{"hero":"hero.png","game_tile":"tile.png"},
+  "colors":{"primary":"#0F766E","secondary":"#172554"},
+  "messages":{"quest_name":"Lap the borrow checker","game_title":"Rust Belt Racer","game_publisher":"Ironclad Games"},
+  "task_config_v2":{"join_operator":"or","tasks":{"PLAY_ON_DESKTOP":{"type":"PLAY_ON_DESKTOP","target":900,"applications":[{"id":"9002"}]}}},
+  "rewards_config":{"assignment_method":1,"platforms":[0],"rewards_expire_at":"2026-12-28T00:00:00+00:00",
+    "rewards":[{"type":3,"sku_id":"7002","messages":{"name":"Racer avatar decoration","name_with_article":"a Racer avatar decoration"}}]}},
+  "user_status":{"user_id":"1","quest_id":"102","enrolled_at":"2026-11-09T18:00:00+00:00","completed_at":null,"claimed_at":null,
+    "progress":{"PLAY_ON_DESKTOP":{"event_name":"PLAY_ON_DESKTOP","value":540,"updated_at":"2026-11-12T20:00:00+00:00","completed_at":null}}}},
+ {"id":"103","preview":false,"config":{"id":"103","config_version":2,"expires_at":"2026-11-28T00:00:00+00:00","features":[],
+  "application":{"id":"9003","name":"Cargo Quest"},"assets":{"hero":"hero.png","game_tile":"tile.png"},
+  "colors":{"primary":"#7C3AED","secondary":"#1F2937"},
+  "messages":{"quest_name":"Ship your first crate","game_title":"Cargo Quest","game_publisher":"Borrow Checker Studio"},
+  "task_config_v2":{"join_operator":"or","tasks":{"WATCH_VIDEO":{"type":"WATCH_VIDEO","target":120,
+    "assets":{"video_low_res":{"url":"trailer_low.mp4"},"video":{"url":"trailer.mp4"}}}}},
+  "rewards_config":{"assignment_method":1,"platforms":[],"rewards_expire_at":"2026-12-28T00:00:00+00:00",
+    "rewards":[{"type":4,"sku_id":"7003","messages":{"name":"500 Orbs","name_with_article":"500 Orbs"},"orb_quantity":500}]}},
+  "user_status":null},
+ {"id":"104","preview":false,"config":{"id":"104","config_version":2,"expires_at":"2026-11-28T00:00:00+00:00","features":[],
+  "application":{"id":"9001","name":"Ferris Studio"},"assets":{"hero":"hero2.png","game_tile":"tile.png"},
+  "colors":{"primary":"#B45309","secondary":"#292524"},
+  "messages":{"quest_name":"Watch the reveal","game_title":"Ferris Studio","game_publisher":"Crab Works"},
+  "task_config_v2":{"join_operator":"or","tasks":{"WATCH_VIDEO":{"type":"WATCH_VIDEO","target":90}}},
+  "rewards_config":{"assignment_method":1,"platforms":[0],"rewards_expire_at":"2026-12-28T00:00:00+00:00",
+    "rewards":[{"type":4,"sku_id":"7004","messages":{"name":"1000 Orbs","name_with_article":"1000 Orbs"},"orb_quantity":1000}]}},
+  "user_status":{"user_id":"1","quest_id":"104","enrolled_at":"2026-11-08T09:00:00+00:00","completed_at":"2026-11-08T09:02:00+00:00","claimed_at":null,
+    "progress":{"WATCH_VIDEO":{"event_name":"WATCH_VIDEO","value":90,"updated_at":"2026-11-08T09:02:00+00:00","completed_at":"2026-11-08T09:02:00+00:00"}}}},
+ {"id":"105","preview":false,"config":{"id":"105","config_version":2,"expires_at":"2026-11-28T00:00:00+00:00","features":[],
+  "application":{"id":"9003","name":"Cargo Quest"},"assets":{"hero":"hero.webm","game_tile":"tile.png"},
+  "colors":{"primary":"#2563EB","secondary":"#0F172A"},
+  "messages":{"quest_name":"Unbox on the go","game_title":"Cargo Quest","game_publisher":"Borrow Checker Studio"},
+  "task_config_v2":{"join_operator":"or","tasks":{"WATCH_VIDEO_ON_MOBILE":{"type":"WATCH_VIDEO_ON_MOBILE","target":60}}},
+  "rewards_config":{"assignment_method":1,"platforms":[0],"rewards_expire_at":"2026-12-28T00:00:00+00:00",
+    "rewards":[{"type":3,"sku_id":"7005","messages":{"name":"Crate profile frame","name_with_article":"a Crate profile frame"}}]}},
+  "user_status":null},
+ {"id":"106","preview":false,"config":{"id":"106","config_version":2,"expires_at":"2026-11-28T00:00:00+00:00","features":[],
+  "application":{"id":"9002","name":"Rust Belt Racer"},"assets":{"hero":"hero.png","game_tile":"tile.png"},
+  "colors":{"primary":"#BE123C","secondary":"#1C1917"},
+  "messages":{"quest_name":"Start your engines","game_title":"Rust Belt Racer","game_publisher":"Ironclad Games"},
+  "task_config_v2":{"join_operator":"or","tasks":{"WATCH_VIDEO":{"type":"WATCH_VIDEO","target":60}}},
+  "rewards_config":{"assignment_method":1,"platforms":[4,1,2],"rewards_expire_at":"2026-12-28T00:00:00+00:00",
+    "rewards":[{"type":1,"sku_id":"7006","messages":{"name":"Rust Belt Racer starter pack","name_with_article":"the starter pack"}}]}},
+  "user_status":{"user_id":"1","quest_id":"106","enrolled_at":"2026-11-05T09:00:00+00:00","completed_at":"2026-11-05T09:01:00+00:00","claimed_at":"2026-11-12T12:00:00+00:00",
+    "progress":{"WATCH_VIDEO":{"event_name":"WATCH_VIDEO","value":60,"updated_at":"2026-11-05T09:01:00+00:00","completed_at":"2026-11-05T09:01:00+00:00"}}}}
+ ],"excluded_quests":[],"quest_enrollment_blocked_until":null}"##;

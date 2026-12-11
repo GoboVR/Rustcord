@@ -4,36 +4,12 @@
 
 use std::fmt;
 
+pub use rustcord_core::auth::Secret;
+
 const SERVICE: &str = "Rustcord";
 const ACCOUNT: &str = "user-token";
 
-/// Password / 2FA code / voice token: redacted in `Debug`, no `Display`, memory wiped on drop.
-#[derive(Clone)]
-pub struct Secret(zeroize::Zeroizing<String>);
-
-impl Secret {
-    pub fn new(s: String) -> Self {
-        Self(zeroize::Zeroizing::new(s))
-    }
-
-    pub fn expose(&self) -> &str {
-        &self.0
-    }
-}
-
 /// For comparing an activity that carries one (a game's join secret); not constant-time.
-impl PartialEq for Secret {
-    fn eq(&self, other: &Self) -> bool {
-        self.expose() == other.expose()
-    }
-}
-
-impl fmt::Debug for Secret {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Secret(<redacted>)")
-    }
-}
-
 #[derive(Clone, PartialEq, Eq)]
 pub struct Token(String);
 

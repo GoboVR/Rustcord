@@ -7,4 +7,11 @@ license = "MIT"
 publish = false
 
 [dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+# Unicode emoji table (shortcodes, groups, skin tones) for the picker and `:shortcode:` (approved).
 emojis = "0.9.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+# Parsing the CDN URLs (the same `url` that reqwest uses).
+url = "2"
+zeroize = "1.9.1"

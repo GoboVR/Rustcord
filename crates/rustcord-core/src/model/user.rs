@@ -811,7 +811,7 @@ impl Activity {
     /// users and opens in the browser on a click.
     pub fn stream_url(&self) -> Option<&str> {
         let url = self.rich.as_ref()?.url.as_deref().filter(|_| self.kind == 1)?;
-        let u = reqwest::Url::parse(url).ok()?;
+        let u = url::Url::parse(url).ok()?;
         let host = u.host_str()?;
         let known = ["twitch.tv", "www.twitch.tv", "m.twitch.tv", "youtube.com", "www.youtube.com", "m.youtube.com"].contains(&host);
         (u.scheme() == "https" && u.port().is_none() && u.username().is_empty() && known).then_some(url)

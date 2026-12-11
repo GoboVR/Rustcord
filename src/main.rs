@@ -12,18 +12,15 @@ mod captcha;
 mod cleanup;
 mod config;
 mod crash;
-// The UI-agnostic core (docs/ANDROID.md). Re-exported, so `crate::emoji::…` keeps working.
-pub use rustcord_core::emoji;
+// The UI-agnostic core (docs/ANDROID.md). Re-exported, so `crate::model::…` keeps working.
+pub use rustcord_core::{emoji, model, names, quests};
 mod gateway;
 mod lock;
 mod media;
-mod model;
-mod names;
 mod notify;
 mod now_playing;
 mod overrides;
 mod plugins;
-mod quests;
 mod rpc;
 mod saved;
 #[allow(dead_code)] // wired up by the next commits

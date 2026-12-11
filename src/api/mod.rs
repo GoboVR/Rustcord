@@ -7,7 +7,7 @@ pub mod account;
 pub mod apps;
 pub mod auth;
 pub mod calls;
-pub mod cdn;
+pub use rustcord_core::cdn;
 pub mod chat;
 pub mod collectibles;
 pub mod community;

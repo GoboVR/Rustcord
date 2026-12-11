@@ -4,7 +4,7 @@
 //! OWNERSHIP: api implementer.
 
 use crate::model::{Activity, Attachment, Emoji, EmbedMedia, Guild, Id, User};
-use reqwest::Url;
+use url::Url;
 
 pub const CDN: &str = "https://cdn.discordapp.com";
 pub const MEDIA_PROXY: &str = "https://media.discordapp.net";
@@ -108,7 +108,7 @@ fn with_params(url: &str, params: &[(&str, String)]) -> Option<String> {
 }
 
 /// Only Discord's own media hosts; anything else would leak the user's IP to third parties.
-pub(crate) fn is_discord_media_host(url: &str) -> bool {
+pub fn is_discord_media_host(url: &str) -> bool {
     let Ok(u) = Url::parse(url) else { return false };
     if u.scheme() != "https" {
         return false;

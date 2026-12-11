@@ -429,6 +429,32 @@ pub struct GuildTrait {
     pub position: u32,
 }
 
+impl GuildTrait {
+    /// The longest trait label Discord's editor takes.
+    pub const MAX_LABEL: usize = 30;
+
+    /// A trait with a unicode emoji.
+    pub fn new(emoji: &str, label: &str) -> GuildTrait {
+        GuildTrait { emoji_name: Some(emoji.trim().to_owned()), label: label.trim().to_owned(), ..GuildTrait::default() }
+    }
+
+    /// Why this trait can't be saved, if it can't.
+    pub fn problem(&self) -> Option<&'static str> {
+        let emoji = self.emoji_name.as_deref().map_or("", str::trim);
+        if emoji.is_empty() && self.emoji_id.is_none() {
+            Some("Give every trait an emoji.")
+        } else if emoji.chars().count() > 8 {
+            Some("A trait takes one emoji.")
+        } else if self.label.trim().is_empty() {
+            Some("Give every trait a label.")
+        } else if self.label.trim().chars().count() > Self::MAX_LABEL {
+            Some("A trait label can be at most 30 characters long.")
+        } else {
+            None
+        }
+    }
+}
+
 /// `GET /guilds/{g}/member-verification`: the rules / application form.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]

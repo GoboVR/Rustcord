@@ -84,9 +84,9 @@ pub fn set(list: &mut Vec<CustomName>, mut entry: CustomName) -> Result<(), &'st
 }
 
 /// Runs `f` with exactly `list` published; tests run in parallel and share the global, so they take
-/// a lock and use ids no other test uses.
-#[cfg(test)]
-pub(crate) fn with_names<R>(list: &[CustomName], f: impl FnOnce() -> R) -> R {
+/// a lock and use ids no other test uses. Not `#[cfg(test)]`: the desktop crate's own tests call it,
+/// and a dependency's test build is not theirs.
+pub fn with_names<R>(list: &[CustomName], f: impl FnOnce() -> R) -> R {
     static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     publish(list);

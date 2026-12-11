@@ -70,7 +70,7 @@ pub fn paths() -> &'static Paths {
 /// Offline mode: never read the token, never connect; shows the cached UI only.
 /// Used for startup/RAM measurements and screenshots (`RUSTCORD_OFFLINE=1`).
 pub fn offline_mode() -> bool {
-    std::env::var_os("RUSTCORD_OFFLINE").is_some_and(|v| v != "0")
+    rustcord_core::env::offline_mode()
 }
 
 /// A screenshot or record run (`RUSTCORD_SCREENSHOT` / `RUSTCORD_RECORD`): no single instance, tray,
