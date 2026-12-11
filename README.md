@@ -22,8 +22,9 @@
   <a href="https://github.com/r0sc/Rustcord/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/r0sc/Rustcord?label=release&color=2ccbb6"></a>
   <a href="https://github.com/r0sc/Rustcord/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/r0sc/Rustcord/total?color=2ccbb6"></a>
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-a39cb6">
-  <img alt="AI-assisted" src="https://img.shields.io/badge/AI--assisted-yes-a42bea">
-  <img alt="Review the code before you trust it" src="https://img.shields.io/badge/code-review%20advised-a39cb6">
+  <img alt="Language: Rust" src="https://img.shields.io/badge/language-Rust-a39cb6">
+  <a href="https://github.com/GoboVR/Rustcord/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/GoboVR/Rustcord"></a>
+  <img alt="AI-assisted: Codebuff" src="https://img.shields.io/badge/AI--assisted-Codebuff-blue">
 </p>
 
 <p align="center">
@@ -37,11 +38,11 @@
 > Rustcord is not affiliated with Discord.
 
 > [!WARNING]
-> This fork is AI-assisted. A language model writes most of its code, including the Android app and
-> the split of the Rust core into a library. Code that compiles and looks correct can still be
-> wrong, so read the diff before you run it, and do not use this fork where a bug can cost you
-> money, data or an account. This fork is not the upstream project; report its bugs as a
-> [GitHub issue](https://github.com/GoboVR/Rustcord/issues).
+> **AI-assisted.** This project was written with an AI coding assistant and only lightly reviewed by a
+> human. The original Rustcord says the same of its own code (Claude Code), and this fork's Android
+> app and core split come from Codebuff. The app signs in to your Discord account, so read the code
+> and test it in a VM or with a spare account before you trust it with your main one. This fork is
+> not upstream; report its bugs as a [GitHub issue](https://github.com/GoboVR/Rustcord/issues).
 
 Rustcord is in beta and was written almost entirely with AI coding tools (Claude Code). Linux and
 macOS have had the least testing. Please report bugs as a
