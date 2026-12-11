@@ -2,6 +2,7 @@
 //! when settings change, and they touch what only the window toolkit can.
 
 use rustcord_core::hooks::{Hooks, ThemePrefs};
+use rustcord_core::model::{Id, NameStyle};
 
 struct Desktop;
 
@@ -22,6 +23,10 @@ impl Hooks for Desktop {
 
     fn call_device_key(&self, on: bool) {
         crate::voice::dave::set_device_key(on);
+    }
+
+    fn demo_name_style(&self, user: Id) -> Option<NameStyle> {
+        crate::ui::cosmetics::name_fonts::demo_style(user)
     }
 }
 

@@ -154,8 +154,9 @@ need a hook (a function pointer or a trait the frontend sets) before the cut:
 2. Hook layer in the core (`core::hooks`). **Started:** `Hooks` is a trait with a no-op default
    for every method, and the app installs one object (`rustcord_core::hooks::install`). The hooks
    arrive with the module that needs them: `theme` (the seven appearance setters), `app_locked`
-   and `call_device_key` came with `config`. Still to add, each with its module: `nudge`,
-   `captcha_ask`, `sound_cue`, `presence`, `rpc_session`, `now_playing`. The desktop end is
+   and `call_device_key` came with `config`, `demo_name_style` with `overrides`. Still to add,
+   each with its module: `nudge`, `captcha_ask`, `sound_cue`, `presence`, `rpc_session`,
+   `now_playing`. The desktop end is
    `src/hooks.rs`, installed first thing in `main`.
 3. Move the closed set with the hooks in place. **Started:** `model` (4,593 lines), `names`,
    `quests` (with `DEMO_JSON`), `cdn` (was `api/cdn.rs`), `auth::Secret` and `env::offline_mode`
@@ -166,9 +167,13 @@ need a hook (a function pointer or a trait the frontend sets) before the cut:
    and the rest keep working; `src/alerts.rs` and `src/spaces.rs` keep the parts that need the
    live state. Then `auth`: `Secret`, `Token`, `DeviceKey`, the entry names (`user-token`,
    `account-token-<id>`, `call-device-key-<id>`) and the rules that move them are in the core,
-   behind the `TokenStore` trait (`get`/`set`/`delete` on an entry name). `src/auth.rs` keeps one
-   `TokenStore` impl on the desktop's `keyring` and calls the core. Left: `cleanup`, `overrides`,
-   `cache`, `api`, `state`, `media`, `voice`, `gateway`, `backend` — with the hooks they need.
+   behind the    `TokenStore` trait (`get`/`set`/`delete` on an entry name). `src/auth.rs` keeps one
+   `TokenStore` impl on the desktop's `keyring` and calls the core. Then `overrides` (the local
+   avatar, banner and cosmetics): `LocalOverrides`, the file handling and the published view are
+   in the core; `import_image` stays in the app, because checking that a picked file is an image
+   needs the app's decoder (`cache::images`), and the offline demo style comes back through
+   `hooks::demo_name_style`. Left: `cleanup`, `cache`, `api`, `state`, `media`, `voice`, `gateway`,
+   `backend` — with the hooks they need.
 4. Extract the plugin registry (`Plugin` enum, `META`, `enabled`, options) into the core; the
    egui panels of `plugins/*` stay in the desktop crate. `plugins/chat`, `plugins/voice/tts`,
    `plugins/people/platform` follow the registry because the core calls them.

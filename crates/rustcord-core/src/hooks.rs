@@ -5,10 +5,11 @@
 //! default, so the core builds and its tests run with no app installed. The desktop app
 //! (`src/hooks.rs`) and the Android app install their own at start.
 //!
-//! Hooks are added when a module that needs one moves into the core; `theme_prefs`, `app_locked`
-//! and `call_device_key` came with `config`.
+//! Hooks are added when a module that needs one moves into the core; `theme`, `app_locked` and
+//! `call_device_key` came with `config`, `demo_name_style` with `overrides`.
 
 use crate::config::{Backdrop, Density, Design};
+use crate::model::{Id, NameStyle};
 use std::sync::OnceLock;
 
 /// The appearance choices `config::Settings::publish` hands to the app's theme: Appearance >
@@ -37,6 +38,12 @@ pub trait Hooks: Send + Sync {
 
     /// Settings > My Account > Call encryption changed.
     fn call_device_key(&self, _on: bool) {}
+
+    /// Offline demo (`RUSTCORD_DEMO` > name fonts): the display-name style to draw on a fixed demo
+    /// user. An app with no demo pages answers None, which keeps that user's real style.
+    fn demo_name_style(&self, _user: Id) -> Option<NameStyle> {
+        None
+    }
 }
 
 static HOOKS: OnceLock<&'static dyn Hooks> = OnceLock::new();
@@ -65,6 +72,11 @@ pub(crate) fn call_device_key(on: bool) {
     }
 }
 
+/// The demo name style of `user`, when the app's demo pages ask for one (`overrides::effective_for`).
+pub(crate) fn demo_name_style(user: Id) -> Option<NameStyle> {
+    HOOKS.get().and_then(|h| h.demo_name_style(user))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -87,5 +99,6 @@ mod tests {
             backdrop: Backdrop::Dusk,
         });
         plain.call_device_key(true);
+        assert!(plain.demo_name_style(Id(1)).is_none());
     }
 }

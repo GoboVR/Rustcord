@@ -20,6 +20,7 @@ pub mod hooks;
 pub mod levels;
 pub mod model;
 pub mod names;
+pub mod overrides;
 pub mod quests;
 pub mod saved;
 pub mod spaces;
